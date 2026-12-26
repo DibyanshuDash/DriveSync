@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance & Trigger Control | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">Fleet Maintenance & SQL Trigger Control</h1>
+        <p style="color: #64748b; font-size: 0.92rem;">
+            Demonstrates Slide 8 Component 03: <code>trg_maintenance_after_insert</code> and <code>trg_maintenance_after_update</code>.
+        </p>
+    </div>
+    <button onclick="document.getElementById('openMaintenanceModal').style.display='block'" class="btn btn-primary btn-sm">
+        + Open Maintenance Ticket (Test Trigger 1)
+    </button>
+</div>
+
+<!-- TRIGGER ARCHITECTURE EXPLANATION CARD -->
+<div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; display: flex; gap: 1rem; align-items: flex-start;">
+    <span style="font-size: 1.5rem;">⚡</span>
+    <div style="font-size: 0.88rem; color: #92400e; line-height: 1.6;">
+        <strong>Database Trigger Rules Enforced:</strong><br>
+        1. <code>trg_maintenance_after_insert</code>: When a ticket with <code>status = 'ongoing'</code> is inserted, the trigger immediately updates <code>vehicles.status = 'maintenance'</code>, preventing any customer from booking it.<br>
+        2. <code>trg_maintenance_after_update</code>: When the ticket is marked <code>status = 'completed'</code>, the trigger automatically restores <code>vehicles.status = 'available'</code> while preserving service history and expenditure.
+    </div>
+</div>
+
+<!-- MAINTENANCE RECORDS TABLE -->
+<div class="table-card">
+    <div class="table-header">
+        <div class="table-title">Maintenance Service Log ({{ records|length }} Records)</div>
+        <span style="font-size: 0.8rem; color: #64748b;">Historical repairs & diagnostic logs</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Vehicle</th>
+                    <th>Vehicle Status</th>
+                    <th>Service Type</th>
+                    <th>Provider</th>
+                    <th>Cost (₹)</th>
+                    <th>Dates</th>
+                    <th>Ticket Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td><strong>#{{ r.id }}</strong></td>
+                    <td>
+                        {{ r.make }} {{ r.model }}<br>
+                        <span class="vehicle-plate">{{ r.license_plate }}</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ r.vehicle_status }}">{{ r.vehicle_status }}</span>
+                    </td>
+                    <td>
+                        <strong>{{ r.maintenance_type }}</strong><br>
+                        <small style="color: #64748b;">{{ r.description or 'Routine maintenance' }}</small>
+                    </td>
+                    <td>{{ r.service_provider or 'Authorized Hub' }}</td>
+                    <td style="font-weight: 700; color: #0f172a;">₹{{ '{:,.2f}'.format(r.cost) }}</td>
+                    <td>
+                        <small>Start: {{ r.start_date }}</small><br>
+                        <small>End: {{ r.end_date or 'In Progress' }}</small>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ r.status }}">{{ r.status }}</span>
+                    </td>
+                    <td>
+                        {% if r.status == 'ongoing' %}
+                            <form action="{{ url_for('admin.maintenance') }}" method="POST" style="display: inline;">
+                                <input type="hidden" name="action" value="complete">
+                                <input type="hidden" name="maintenance_id" value="{{ r.id }}">
+                                <input type="hidden" name="actual_cost" value="{{ r.cost }}">
+                                <input type="hidden" name="notes" value="Service completed and quality road tested.">
+                                <button type="submit" class="btn btn-success btn-sm" title="Runs trigger to restore vehicle to 'available'">
+                                    ✅ Complete Service
+                                </button>
+                            </form>
+                        {% else %}
+                            <span style="color: #64748b; font-size: 0.8rem;">Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- OPEN MAINTENANCE MODAL -->
+<div id="openMaintenanceModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 1000; overflow-y: auto; padding: 2rem;">
+    <div style="background: #fff; max-width: 550px; margin: 3rem auto; border-radius: 16px; padding: 2rem; box-shadow: var(--shadow-xl); position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">Open Maintenance Service Ticket</h3>
+            <button onclick="document.getElementById('openMaintenanceModal').style.display='none'" style="background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+
+        <form action="{{ url_for('admin.maintenance') }}" method="POST">
+            <input type="hidden" name="action" value="open">
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label">Select Vehicle</label>
+                <select name="vehicle_id" class="form-select" required>
+                    {% for v in vehicles %}
+                        <option value="{{ v.id }}">{{ v.make }} {{ v.model }} ({{ v.license_plate }}) - Status: {{ v.status }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label">Maintenance Operation Type</label>
+                <select name="maintenance_type" class="form-select" required>
+                    <option value="Routine 10k Oil & Inspection">Routine 10k Oil & Inspection</option>
+                    <option value="Front & Rear Brake Pad Replacement">Front & Rear Brake Pad Replacement</option>
+                    <option value="Tire Rotation & Wheel Alignment">Tire Rotation & Wheel Alignment</option>
+                    <option value="HV Battery Diagnostics & Balancing (EV)">HV Battery Diagnostics & Balancing (EV)</option>
+                    <option value="Bodywork & Dent Removal">Bodywork & Dent Removal</option>
+                    <option value="AC Filter & Cabin Detailing">AC Filter & Cabin Detailing</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Estimated Cost (₹)</label>
+                    <input type="number" name="cost" class="form-control" value="3500.00" step="100" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Service Provider / Hub</label>
+                    <input type="text" name="service_provider" class="form-control" value="SRM Central Workshop KTR" required>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label class="form-label">Diagnostic Notes</label>
+                <textarea name="description" class="form-control" rows="3" placeholder="Symptoms, observed issues, work order details..."></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <button type="button" onclick="document.getElementById('openMaintenanceModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Open Ticket & Fire Trigger</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Our Fleet | DriveSync Car Rentals{% endblock %}
+
+{% block content %}
+<div class="catalog-header-wrap">
+    <div>
+        <h1 class="page-title">Explore Our Verified Fleet</h1>
+        <p class="page-sub">Choose from certified economy hatchbacks, executive sedans, spacious MPVs, electric crossovers, and luxury cars.</p>
+    </div>
+    <div class="header-action-btns">
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-secondary btn-sm">Reset Filters</a>
+    </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-panel-card">
+    <form action="{{ url_for('customer.catalog') }}" method="GET">
+        <div class="filter-grid">
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category_id" class="form-select">
+                    <option value="">All Categories</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {% if selected_cat|string == c.id|string %}selected{% endif %}>{{ c.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Station Hub</label>
+                <select name="branch_id" class="form-select">
+                    <option value="">All Locations</option>
+                    {% for b in branches %}
+                        <option value="{{ b.id }}" {% if selected_branch|string == b.id|string %}selected{% endif %}>{{ b.branch_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Transmission</label>
+                <select name="transmission" class="form-select">
+                    <option value="">Any Transmission</option>
+                    <option value="Automatic" {% if transmission == 'Automatic' %}selected{% endif %}>Automatic</option>
+                    <option value="Manual" {% if transmission == 'Manual' %}selected{% endif %}>Manual</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Fuel Type</label>
+                <select name="fuel_type" class="form-select">
+                    <option value="">Any Fuel Type</option>
+                    <option value="Petrol" {% if fuel_type == 'Petrol' %}selected{% endif %}>Petrol</option>
+                    <option value="Diesel" {% if fuel_type == 'Diesel' %}selected{% endif %}>Diesel</option>
+                    <option value="Electric" {% if fuel_type == 'Electric' %}selected{% endif %}>Electric (EV)</option>
+                    <option value="Hybrid" {% if fuel_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Pickup Date</label>
+                <input type="datetime-local" name="pickup_date" class="form-control" value="{{ pickup_dt }}">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Return Date</label>
+                <input type="datetime-local" name="return_date" class="form-control" value="{{ return_dt }}">
+            </div>
+
+            <div class="filter-btn-wrap">
+                <button type="submit" class="btn btn-primary btn-block">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- VEHICLE RESULTS -->
+{% if vehicles %}
+    <div class="results-count-bar">
+        <span>Showing <strong>{{ vehicles|length }}</strong> premium vehicles available for reservation</span>
+    </div>
+
+    <div class="vehicle-grid">
+        {% for v in vehicles %}
+        <div class="vehicle-card">
+            <div class="vehicle-img-wrap">
+                <span class="vehicle-badge-cat">{{ v.category_name }}</span>
+                <span class="vehicle-badge-status badge badge-{{ v.status }}">{{ v.status|capitalize }}</span>
+                <img src="{{ v.image_url }}" alt="{{ v.make }} {{ v.model }}" class="vehicle-img" loading="lazy">
+            </div>
+
+            <div class="vehicle-body">
+                <div class="vehicle-header-row">
+                    <div>
+                        <h3 class="vehicle-title">{{ v.make }} {{ v.model }}</h3>
+                        <span class="vehicle-year">{{ v.year }} • {{ v.color }}</span>
+                    </div>
+                    <span class="vehicle-plate">{{ v.license_plate }}</span>
+                </div>
+
+                <div class="vehicle-location-row">
+                    <span class="loc-icon">📍</span>
+                    <span><strong>{{ v.branch_name }}</strong> ({{ v.branch_city }})</span>
+                </div>
+
+                <div class="vehicle-specs">
+                    <span class="spec-chip">⚙️ {{ v.transmission }}</span>
+                    <span class="spec-chip">⛽ {{ v.fuel_type }}</span>
+                    <span class="spec-chip">👥 {{ v.seating_capacity }} Seats</span>
+                    <span class="spec-chip">🛣️ {{ v.mileage_limit_per_day }} km/day</span>
+                    <span class="spec-chip">🔒 Deposit: ₹{{ v.deposit_amount }}</span>
+                </div>
+
+                <div class="vehicle-footer">
+                    <div class="price-box">
+                        <div class="vehicle-price">₹{{ v.daily_rate }} <span class="price-period">/ day</span></div>
+                        <span class="price-tax-hint">+ 18% GST Applicable</span>
+                    </div>
+                    <div class="card-action-btns">
+                        <a href="{{ url_for('customer.vehicle_detail', vehicle_id=v.id) }}" class="btn btn-secondary btn-sm">Specs</a>
+                        <a href="{{ url_for('customer.book', vehicle_id=v.id) }}" class="btn btn-primary btn-sm book-btn">Reserve</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-icon">🔍</div>
+        <h3 class="empty-state-title">No Vehicles Match Your Search</h3>
+        <p class="empty-state-desc">
+            All vehicles matching your criteria are booked or undergoing routine maintenance during this time. Try adjusting your dates or station hub.
+        </p>
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary">Reset All Filters</a>
+    </div>
+{% endif %}
+
+{% endblock %}

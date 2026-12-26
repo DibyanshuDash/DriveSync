@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings | DriveSync Car Rentals{% endblock %}
+
+{% block content %}
+<div class="catalog-header-wrap">
+    <div>
+        <h1 class="page-title">
+            {% if session.get('role') in ['staff', 'admin'] %}
+                Fleet Bookings & Rental Log
+            {% else %}
+                My Trips & Rental Bookings
+            {% endif %}
+        </h1>
+        <p class="page-sub">
+            Track your confirmed departures, ongoing rentals, and access official tax receipts and vouchers.
+        </p>
+    </div>
+    <div class="header-action-btns">
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary btn-sm">+ New Reservation</a>
+    </div>
+</div>
+
+{% if bookings %}
+    <div class="booking-cards-list">
+        {% for b in bookings %}
+        <div class="trip-card">
+            <div class="trip-code-col">
+                <span class="badge badge-{{ b.status }} trip-badge">{{ b.status|capitalize }}</span>
+                <div class="trip-ref-code">{{ b.booking_code }}</div>
+                <div class="trip-booked-date">Booked: {{ b.created_at|to_str|truncate(10, True, '') }}</div>
+                {% if session.get('role') in ['staff', 'admin'] %}
+                    <div class="trip-customer-meta">👤 {{ b.customer_name }}</div>
+                {% endif %}
+            </div>
+
+            <div class="trip-vehicle-col">
+                <span class="trip-col-label">Vehicle</span>
+                <h4 class="trip-vehicle-name">{{ b.make }} {{ b.model }}</h4>
+                <span class="vehicle-plate">{{ b.license_plate }}</span>
+            </div>
+
+            <div class="trip-schedule-col">
+                <span class="trip-col-label">Rental Schedule</span>
+                <div class="trip-datetime">🛫 {{ b.pickup_date }}</div>
+                <div class="trip-datetime">🛬 {{ b.return_date }}</div>
+                <div class="trip-hub-loc">📍 {{ b.pickup_branch }}</div>
+            </div>
+
+            <div class="trip-pricing-col">
+                <span class="trip-col-label">Total Amount</span>
+                <div class="trip-amount">₹{{ b.total_estimated_amount }}</div>
+                <span class="trip-days">{{ b.rental_duration_days }} Days Rental</span>
+            </div>
+
+            <div class="trip-actions-col">
+                <a href="{{ url_for('customer.invoice', booking_code=b.booking_code) }}" class="btn btn-secondary btn-sm btn-block">
+                    <span>📄 View Invoice</span>
+                </a>
+
+                {% if session.get('role') in ['staff', 'admin'] %}
+                    {% if b.status == 'confirmed' %}
+                        <a href="{{ url_for('staff.handover', booking_id=b.id) }}" class="btn btn-primary btn-sm btn-block">
+                            <span>🔑 Hand Over</span>
+                        </a>
+                    {% elif b.status == 'active' %}
+                        <a href="{{ url_for('staff.process_return', booking_id=b.id) }}" class="btn btn-success btn-sm btn-block">
+                            <span>↩️ Check-in Return</span>
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state-box">
+        <div class="empty-state-icon">🚗</div>
+        <h3 class="empty-state-title">No Bookings Found</h3>
+        <p class="empty-state-desc">
+            You don't have any vehicle reservations yet. Browse our verified fleet to find the perfect ride for your next journey!
+        </p>
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-primary">Browse Fleet & Book</a>
+    </div>
+{% endif %}
+
+{% endblock %}

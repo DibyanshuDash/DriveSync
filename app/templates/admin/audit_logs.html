@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Logs | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">System Audit Trail & Traceability</h1>
+        <p style="color: #64748b; font-size: 0.92rem;">
+            Meets Slide 4 Success Test: <em>"Traceability: every booking should connect a customer, vehicle, payment, return, and final fleet state."</em>
+        </p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
+</div>
+
+<div class="table-card">
+    <div class="table-header">
+        <div class="table-title">Audit Events Log ({{ logs|length }} Entries)</div>
+        <span style="font-size: 0.8rem; color: #64748b;">Immutable record of all operational state mutations</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Table Name</th>
+                    <th>Record ID</th>
+                    <th>Action</th>
+                    <th>Triggered By</th>
+                    <th>State Payload (JSON)</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in logs %}
+                <tr>
+                    <td><strong>#{{ l.id }}</strong></td>
+                    <td><span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ l.table_name }}</span></td>
+                    <td><strong>{{ l.record_id }}</strong></td>
+                    <td>
+                        <span class="badge {% if l.action in ['INSERT', 'HANDOVER'] %}badge-available{% elif l.action == 'UPDATE' %}badge-confirmed{% elif l.action == 'RETURN_COMPLETED' %}badge-completed{% else %}badge-maintenance{% endif %}">
+                            {{ l.action }}
+                        </span>
+                    </td>
+                    <td>👤 {{ l.changed_by }}</td>
+                    <td>
+                        <code style="font-size: 0.78rem; color: #475569; word-break: break-all;">
+                            {{ l.new_values or l.old_values or '-' }}
+                        </code>
+                    </td>
+                    <td style="color: #64748b; font-size: 0.82rem;">{{ l.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

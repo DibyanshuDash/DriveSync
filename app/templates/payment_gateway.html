@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}DriveSync Secure Gateway | {{ txn.status|title }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 680px; margin: 3rem auto;">
+    
+    <!-- Gateway Box -->
+    <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden;">
+        
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff; padding: 1.75rem 2rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; opacity: 0.85;">DriveSync Mobility Gateway</div>
+                <div style="font-size: 1.4rem; font-weight: 800;">Secure Mock Checkout</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 0.75rem; opacity: 0.8;">Ref #</div>
+                <div style="font-family: monospace; font-size: 0.95rem; font-weight: 700; background: rgba(255,255,255,0.2); padding: 0.2rem 0.5rem; border-radius: 4px;">{{ txn.booking_code }}</div>
+            </div>
+        </div>
+
+        <div style="padding: 2rem;">
+            
+            <!-- Amount Banner -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-lg); padding: 1.25rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Vehicle: <strong>{{ txn.vehicle_name }}</strong></div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Payment Mode: <strong style="text-transform: uppercase; color: #2563eb;">{{ txn.method }}</strong></div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.8rem; color: #64748b;">Amount Payable</div>
+                    <div style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">₹{{ "{:,.2f}".format(txn.amount) }}</div>
+                </div>
+            </div>
+
+            <!-- UPI MODE -->
+            {% if txn.method == 'upi' %}
+            <div style="text-align: center; padding: 1rem 0;">
+                <h4 style="font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Scan QR to Pay via Any UPI App</h4>
+                <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1.5rem;">Open Google Pay, PhonePe, Paytm, or BHIM on your mobile</p>
+
+                <!-- High-res Styled Mock QR Visual -->
+                <div style="display: inline-block; padding: 1.25rem; background: #ffffff; border: 2px dashed #2563eb; border-radius: 16px; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=upi://pay?pa=drivesync@okaxis%26pn=DriveSyncMobility%26am={{ txn.amount }}%26cu=INR" 
+                         alt="UPI QR Code" 
+                         style="width: 200px; height: 200px; display: block; border-radius: 8px;"
+                         onerror="this.src='/static/img/swift.png';">
+                    <div style="margin-top: 0.5rem; font-size: 0.8rem; font-weight: 700; color: #2563eb;">UPI ID: drivesync@okaxis</div>
+                </div>
+
+                <div style="max-width: 380px; margin: 0 auto 1.5rem auto;">
+                    <label class="form-label" style="text-align: left; display: block;">Or Enter Your Virtual Payment Address (VPA)</label>
+                    <input type="text" class="form-control" value="dibyanshu@oksbi" placeholder="username@okhdfcbank" style="text-align: center; font-weight: 600;">
+                </div>
+            </div>
+
+            <!-- CARD MODE -->
+            {% elif txn.method in ['card', 'credit_card', 'debit_card'] %}
+            <div>
+                <h4 style="font-weight: 800; color: #0f172a; margin-bottom: 1.25rem;">Enter Card Details</h4>
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label">Cardholder Name</label>
+                    <input type="text" class="form-control" id="card_name" value="Dibyanshu Dash" placeholder="Name on card">
+                </div>
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label">Card Number</label>
+                    <input type="text" class="form-control" id="card_num" value="4532 •••• •••• 8821" placeholder="4532 0000 0000 0000" style="font-family: monospace; font-size: 1.05rem;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="form-group">
+                        <label class="form-label">Expiry (MM/YY)</label>
+                        <input type="text" class="form-control" value="08/29" placeholder="MM/YY">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">CVV</label>
+                        <input type="password" class="form-control" value="789" maxlength="4" placeholder="123">
+                    </div>
+                </div>
+                <div style="background: #f1f5f9; padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.8rem; color: #64748b; margin-bottom: 1rem;">
+                    🔒 Mock 3D Secure test card pre-filled for instant verification.
+                </div>
+            </div>
+
+            <!-- NETBANKING MODE -->
+            {% elif txn.method in ['netbanking', 'net_banking'] %}
+            <div>
+                <h4 style="font-weight: 800; color: #0f172a; margin-bottom: 1.25rem;">Select Your Bank</h4>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <select class="form-select" style="font-size: 1rem; padding: 0.75rem;">
+                        <option selected>HDFC Bank (Retail & Corporate)</option>
+                        <option>State Bank of India (SBI)</option>
+                        <option>ICICI Bank</option>
+                        <option>Axis Bank</option>
+                        <option>Kotak Mahindra Bank</option>
+                        <option>Punjab National Bank</option>
+                    </select>
+                </div>
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 1rem; border-radius: var(--radius-md); font-size: 0.85rem; color: #1e40af; margin-bottom: 1.5rem;">
+                    ℹ️ You will be redirected to your bank's mock portal to authorize payment of <strong>₹{{ "{:,.2f}".format(txn.amount) }}</strong>.
+                </div>
+            </div>
+
+            <!-- CASH MODE -->
+            {% else %}
+            <div style="text-align: center; padding: 1.5rem 0;">
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">💵</div>
+                <h4 style="font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">Pay upon Vehicle Handover</h4>
+                <p style="font-size: 0.9rem; color: #64748b; max-width: 440px; margin: 0 auto 1.5rem auto;">
+                    Your reservation will be confirmed now. You can pay the total amount of <strong>₹{{ "{:,.2f}".format(txn.amount) }}</strong> in cash or card at the counter when you pick up the vehicle.
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <form method="POST" action="{{ url_for('payment.gateway', transaction_ref=txn.transaction_ref) }}">
+                <button type="submit" class="btn btn-success" style="width: 100%; padding: 1rem; font-size: 1.15rem; font-weight: 800; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); display: flex; justify-content: center; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <span>✓ Confirm & Authorize Payment (₹{{ "{:,.2f}".format(txn.amount) }})</span>
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 1.25rem;">
+                <a href="{{ url_for('payment.select_payment', booking_code=txn.booking_code) }}" style="font-size: 0.85rem; color: #64748b; text-decoration: none;">
+                    ← Change Payment Method
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Footer Trust Bar -->
+        <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 0.85rem 2rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b;">
+            <span>🛡️ 256-Bit SSL Encrypted Mock Gateway</span>
+            <span>PCI-DSS Level 1 Certified Sandbox</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

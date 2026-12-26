@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Process Return | {{ booking.booking_code }} | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{{ url_for('staff.dashboard') }}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+        &larr; Back to Staff Operations
+    </a>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+        <span class="badge badge-rented" style="margin-bottom: 0.4rem;">Return & Check-in Desk</span>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">Process Vehicle Check-in & Return</h1>
+        <p style="color: #64748b; font-size: 0.92rem;">
+            Capture final odometer, fuel level, evaluate damages, and settle deposit refund or extra fees.
+        </p>
+    </div>
+    <div style="text-align: right;">
+        <span style="font-size: 0.85rem; color: #64748b;">Booking Code:</span>
+        <div style="font-family: monospace; font-size: 1.25rem; font-weight: 800; color: #0f172a;">{{ booking.booking_code }}</div>
+    </div>
+</div>
+
+<form action="{{ url_for('staff.process_return', booking_id=booking.id) }}" method="POST">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)) 420px; gap: 2rem; align-items: start;">
+        
+        <!-- LEFT: RETURN INSPECTION FORM -->
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 2rem; box-shadow: var(--shadow-sm);">
+            
+            <!-- Vehicle & Handover Baseline -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+                    <div>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a;">{{ booking.make }} {{ booking.model }}</h3>
+                        <span class="vehicle-plate">{{ booking.license_plate }}</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <span style="font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 700;">Customer</span>
+                        <div style="font-weight: 700; color: #0f172a;">{{ booking.customer_name }}</div>
+                        <small style="color: #64748b;">{{ booking.customer_phone }}</small>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; border-top: 1px solid #e2e8f0; padding-top: 0.75rem; font-size: 0.82rem;">
+                    <div>Start Odometer: <strong>{{ booking.start_mileage or booking.current_mileage }} km</strong></div>
+                    <div>Start Fuel Level: <strong>{{ booking.start_fuel_level or booking.fuel_level }}%</strong></div>
+                    <div>Daily Allowance: <strong>{{ booking.mileage_limit_per_day }} km/day</strong></div>
+                    <div>Allowed Total: <strong>{{ (booking.rental_duration_days * booking.mileage_limit_per_day) }} km</strong></div>
+                </div>
+            </div>
+
+            <!-- RETURN METRICS INPUT -->
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 1rem;">
+                1. Final Telematics & Odometer Check
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label class="form-label">Return Odometer (km)</label>
+                    <input type="number" 
+                           id="return_mileage" 
+                           name="return_mileage" 
+                           class="form-control" 
+                           value="{{ (booking.start_mileage or booking.current_mileage) + 320 }}"
+                           data-start-mileage="{{ booking.start_mileage or booking.current_mileage }}"
+                           data-allowed-km="{{ booking.rental_duration_days * booking.mileage_limit_per_day }}"
+                           data-excess-rate="{{ booking.excess_mileage_fee }}"
+                           data-deposit="{{ booking.deposit_amount }}"
+                           data-late-hours="0"
+                           required>
+                    <small style="color: #64748b; font-size: 0.75rem;">Allowed: {{ booking.rental_duration_days * booking.mileage_limit_per_day }} km (Rate: ₹{{ booking.excess_mileage_fee }}/km)</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Return Fuel Level (%)</label>
+                    <input type="number" 
+                           id="return_fuel_level" 
+                           name="return_fuel_level" 
+                           class="form-control" 
+                           min="0" 
+                           max="100" 
+                           value="{{ booking.start_fuel_level or 90 }}"
+                           data-start-fuel="{{ booking.start_fuel_level or 100 }}"
+                           required>
+                    <small style="color: #64748b; font-size: 0.75rem;">Started at {{ booking.start_fuel_level or 100 }}% (Penalty: ₹300 per 10% deficit)</small>
+                </div>
+            </div>
+
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 1rem;">
+                2. Condition & Damage Assessment
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                <div class="form-group">
+                    <label class="form-label">Vehicle Physical Condition</label>
+                    <select id="vehicle_condition" name="vehicle_condition" class="form-select">
+                        <option value="good" selected>Good (Normal Wear & Tear)</option>
+                        <option value="excellent">Excellent (Spotless)</option>
+                        <option value="fair">Fair (Minor Scuffs/Dust)</option>
+                        <option value="damaged">Damaged (Needs Workshop)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Damage Assessment Fee (₹)</label>
+                    <input type="number" id="damage_fee" name="damage_fee" class="form-control" value="0.00" step="100">
+                    <small style="color: #64748b; font-size: 0.75rem;">Leave 0.00 if vehicle has no new damage</small>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Inspection Notes & Bodywork Report</label>
+                <textarea name="damage_notes" class="form-control" rows="3" placeholder="Exterior bodywork clean. Wheels, spare tire, jack present. Interior tidy."></textarea>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: LIVE SETTLEMENT SUMMARY -->
+        <div>
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.75rem; box-shadow: var(--shadow-lg); position: sticky; top: 90px;">
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem;">
+                    Deposit & Penalty Settlement
+                </h3>
+
+                <div style="display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.9rem; margin-bottom: 1.25rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Distance Driven:</span>
+                        <strong id="calc_driven_km">320 km</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Excess Mileage Penalty:</span>
+                        <strong id="calc_excess_fee" style="color: #dc2626;">₹0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Fuel Shortage Charge:</span>
+                        <strong id="calc_fuel_charge" style="color: #dc2626;">₹0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Late Return Penalty:</span>
+                        <strong id="calc_late_fee" style="color: #dc2626;">₹0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Damage Assessment Fee:</span>
+                        <strong id="calc_damage_fee" style="color: #dc2626;">₹0.00</strong>
+                    </div>
+
+                    <div style="border-top: 1px solid #e2e8f0; padding-top: 0.6rem; display: flex; justify-content: space-between;">
+                        <span style="color: #0f172a; font-weight: 600;">Total Deductions:</span>
+                        <strong id="calc_total_penalties" style="color: #dc2626;">₹0.00</strong>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #64748b;">Security Deposit Held:</span>
+                        <strong style="color: #0284c7;">₹{{ booking.deposit_amount }}</strong>
+                    </div>
+
+                    <div style="border-top: 2px dashed #cbd5e1; margin-top: 0.5rem; padding-top: 1rem; display: flex; justify-content: space-between; align-items: baseline;">
+                        <span style="font-size: 1.05rem; font-weight: 700; color: #065f46;">Net Deposit Refund:</span>
+                        <span id="calc_deposit_refund" style="font-size: 1.75rem; font-weight: 800; color: #10b981;">
+                            ₹{{ booking.deposit_amount }}
+                        </span>
+                    </div>
+
+                    <div id="additional_due_row" style="display: flex; justify-content: space-between; color: #991b1b; font-size: 0.85rem;">
+                        <span>Additional Due from Customer:</span>
+                        <strong id="calc_additional_due">₹0.00</strong>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.78rem; color: #64748b; margin-bottom: 1.5rem;">
+                    ⚙️ <strong>Fleet State Control Trigger:</strong> Submitting will mark booking as 'completed', update vehicle odometer & fuel, and restore status to 'available' (or 'maintenance' if damaged).
+                </div>
+
+                <button type="submit" class="btn btn-success btn-lg" style="width: 100%;">
+                    ✅ Complete Return & Settle Account
+                </button>
+            </div>
+        </div>
+
+    </div>
+</form>
+{% endblock %}

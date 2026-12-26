@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Handover Vehicle | {{ booking.booking_code }} | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{{ url_for('staff.dashboard') }}" style="color: var(--primary); text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+        &larr; Back to Staff Operations
+    </a>
+</div>
+
+<div style="max-width: 800px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 2.5rem; box-shadow: var(--shadow-md);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
+        <div>
+            <span class="badge badge-confirmed" style="margin-bottom: 0.4rem;">Confirmed Reservation</span>
+            <h1 style="font-size: 1.6rem; font-weight: 800; color: #0f172a;">Vehicle Handover & Dispatch Inspection</h1>
+            <span style="font-size: 0.85rem; color: #64748b;">Booking Code: <strong style="font-family: monospace;">{{ booking.booking_code }}</strong></span>
+        </div>
+        <div style="text-align: right;">
+            <span style="font-size: 0.85rem; color: #64748b;">Scheduled Pickup:</span>
+            <div style="font-weight: 700; color: #1e40af;">{{ booking.pickup_date }}</div>
+        </div>
+    </div>
+
+    <!-- CUSTOMER & VEHICLE BRIEF -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
+            <span style="font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 700;">Customer Identity</span>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 0.25rem;">{{ booking.customer_name }}</div>
+            <div style="font-size: 0.85rem; color: #475569; margin-top: 0.25rem;">
+                License: <strong style="font-family: monospace; color: #1e40af;">{{ booking.driver_license_number }}</strong><br>
+                Phone: {{ booking.customer_phone }}
+            </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem;">
+            <span style="font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 700;">Vehicle Selected</span>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 0.25rem;">{{ booking.make }} {{ booking.model }} ({{ booking.year }})</div>
+            <div style="font-size: 0.85rem; color: #475569; margin-top: 0.25rem;">
+                Plate: <strong style="font-family: monospace; color: #1e40af;">{{ booking.license_plate }}</strong><br>
+                Station: {{ booking.pickup_branch }}
+            </div>
+        </div>
+    </div>
+
+    <!-- HANDOVER FORM -->
+    <form action="{{ url_for('staff.handover', booking_id=booking.id) }}" method="POST">
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-bottom: 1rem;">
+            Dispatch Telemetry & Initial Recording
+        </h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div class="form-group">
+                <label class="form-label">Starting Odometer (km)</label>
+                <input type="number" name="start_mileage" class="form-control" value="{{ booking.current_mileage }}" required>
+                <small style="color: #64748b; font-size: 0.75rem;">Recorded in vehicle telematics: {{ booking.current_mileage }} km</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Starting Fuel Level (%)</label>
+                <input type="number" name="start_fuel_level" class="form-control" min="0" max="100" value="{{ booking.fuel_level }}" required>
+                <small style="color: #64748b; font-size: 0.75rem;">Vehicle tank is currently at {{ booking.fuel_level }}%</small>
+            </div>
+        </div>
+
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem;">
+            Physical Handover Checklist
+        </h3>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" required checked> Physical Driver's License inspected and matches customer profile
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" required checked> Exterior walkaround completed with customer (no undocumented dent)
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" required checked> RC smart card, PUC certificate, and Fastag verified in glovebox
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" required checked> Customer informed of 250 km/day policy and fuel return rule
+            </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 2rem;">
+            <label class="form-label">Handover Notes / Observations (Optional)</label>
+            <textarea name="handover_notes" class="form-control" rows="3" placeholder="e.g. Tiny scratch on rear bumper noted prior to departure. Clean interior."></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+            <a href="{{ url_for('staff.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-lg">
+                🚀 Sign Off & Hand Over Vehicle
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

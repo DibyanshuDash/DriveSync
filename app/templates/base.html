@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_title }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Google Fonts for modern commercial typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for Interactive Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- TOP ANNOUNCEMENT BAR -->
+    <div class="announcement-bar">
+        <div class="announcement-content">
+            <span>✨ <strong>Special Winter Offer:</strong> Use code <code class="coupon-pill">SRMSTUDENT10</code> for 10% off or <code class="coupon-pill">SRMEV15</code> for 15% off Electric vehicles!</span>
+            <div class="top-contacts">
+                <span>📞 24/7 Roadside: <strong>+91 800-425-3344</strong></span>
+                <span class="divider-dot">•</span>
+                <span>📍 Instant Airport & Hub Delivery</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('customer.home') }}" class="brand-logo">
+                <div class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                </div>
+                <div>
+                    <span class="brand-name">DriveSync</span>
+                    <span class="brand-sub">Premium Car Rentals</span>
+                </div>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="{{ url_for('customer.home') }}" class="nav-link">Home</a></li>
+                <li><a href="{{ url_for('customer.catalog') }}" class="nav-link">Our Fleet</a></li>
+                <li><a href="{{ url_for('customer.home') }}#how-it-works" class="nav-link">How It Works</a></li>
+                <li><a href="{{ url_for('customer.home') }}#locations" class="nav-link">Locations</a></li>
+                <li><a href="{{ url_for('customer.home') }}#offers" class="nav-link">Offers</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                {% if session.get('user_id') %}
+                    <!-- LOGGED IN USER DROPDOWN -->
+                    <div class="user-dropdown-wrapper">
+                        <button class="user-menu-btn" id="userMenuToggle" onclick="toggleUserDropdown(event)">
+                            <div class="user-avatar">{{ session.get('full_name', 'User')[:1]|upper }}</div>
+                            <div class="user-info-text">
+                                <span class="user-name">{{ session.get('full_name') }}</span>
+                                <span class="user-role-badge role-{{ session.get('role') }}">{{ session.get('role')|capitalize }}</span>
+                            </div>
+                            <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+
+                        <div class="user-dropdown-menu" id="userDropdownMenu">
+                            <div class="dropdown-header">
+                                <p class="dropdown-user-name">{{ session.get('full_name') }}</p>
+                                <p class="dropdown-user-email">{{ session.get('email') }}</p>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('customer.my_bookings') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                                <span>My Bookings</span>
+                            </a>
+                            <a href="{{ url_for('customer.catalog') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                                <span>Rent a Vehicle</span>
+                            </a>
+
+                            {% if session.get('role') in ['staff', 'admin'] %}
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-section-title">Operations Portal</div>
+                            <a href="{{ url_for('staff.dashboard') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><polyline points="9 15 12 18 15 15"></polyline></svg>
+                                <span>Staff Operations Desk</span>
+                            </a>
+                            {% endif %}
+
+                            {% if session.get('role') == 'admin' %}
+                            <a href="{{ url_for('admin.dashboard') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                                <span>Executive BI Analytics</span>
+                            </a>
+                            <a href="{{ url_for('admin.fleet') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                <span>Fleet Inventory Management</span>
+                            </a>
+                            <a href="{{ url_for('admin.sql_lab') }}" class="dropdown-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                                <span>Database Console & SQL Lab</span>
+                            </a>
+                            {% endif %}
+
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('auth.logout') }}" class="dropdown-item text-danger">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                                <span>Sign Out</span>
+                            </a>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- GUEST ACTIONS -->
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Sign In</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="main-wrapper">
+        <!-- Flash messages -->
+        <div class="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <div class="alert-content">
+                                <span class="alert-icon">
+                                    {% if category == 'success' %}✓{% elif category == 'danger' %}⚠{% else %}ℹ{% endif %}
+                                </span>
+                                <span>{{ message }}</span>
+                            </div>
+                            <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- MODERN COMMERCIAL FOOTER -->
+    <footer class="commercial-footer">
+        <div class="footer-top">
+            <div class="footer-container">
+                <div class="footer-brand-col">
+                    <a href="{{ url_for('customer.home') }}" class="brand-logo footer-logo">
+                        <div class="brand-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="brand-name">DriveSync</span>
+                            <span class="brand-sub">Premium Car Rentals</span>
+                        </div>
+                    </a>
+                    <p class="footer-about">
+                        DriveSync is your premier car rental platform offering sanitized, insured, and verified vehicles for personal road trips, family vacations, and corporate travel.
+                    </p>
+                    <div class="footer-trust-badges">
+                        <span class="trust-badge">🛡️ 100% Insured Fleet</span>
+                        <span class="trust-badge">⚡ Zero Hidden Fees</span>
+                        <span class="trust-badge">🕒 24/7 Roadside Assist</span>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Quick Links</h4>
+                    <ul>
+                        <li><a href="{{ url_for('customer.catalog') }}">Browse Fleet</a></li>
+                        <li><a href="{{ url_for('customer.home') }}#how-it-works">How It Works</a></li>
+                        <li><a href="{{ url_for('customer.home') }}#locations">Hub Stations</a></li>
+                        <li><a href="{{ url_for('customer.home') }}#offers">Special Deals</a></li>
+                        <li><a href="{{ url_for('customer.my_bookings') }}">Manage Bookings</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Fleet Categories</h4>
+                    <ul>
+                        <li><a href="{{ url_for('customer.catalog', category_id=1) }}">Economy Hatchbacks</a></li>
+                        <li><a href="{{ url_for('customer.catalog', category_id=2) }}">Executive Sedans</a></li>
+                        <li><a href="{{ url_for('customer.catalog', category_id=3) }}">Compact & Full SUVs</a></li>
+                        <li><a href="{{ url_for('customer.catalog', category_id=4) }}">Family 7-Seater MPVs</a></li>
+                        <li><a href="{{ url_for('customer.catalog', category_id=5) }}">Electric Vehicles (EV)</a></li>
+                        <li><a href="{{ url_for('customer.catalog', category_id=6) }}">Luxury Sport Sedans</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-heading">Customer Care</h4>
+                    <p class="footer-contact-item"><strong>Toll-Free:</strong> +91 800-425-3344</p>
+                    <p class="footer-contact-item"><strong>Support:</strong> support@drivesync-rentals.com</p>
+                    <p class="footer-contact-item"><strong>Hours:</strong> 24 Hours / 7 Days a Week</p>
+                    <p class="footer-contact-item"><strong>Security:</strong> 256-bit SSL Encrypted Transactions</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <div class="footer-container bottom-flex">
+                <p>&copy; 2026 DriveSync Mobility Solutions Inc. All rights reserved.</p>
+                <div class="legal-links">
+                    <a href="#">Privacy Policy</a>
+                    <span>•</span>
+                    <a href="#">Terms of Service</a>
+                    <span>•</span>
+                    <a href="#">Rental Agreement</a>
+                    <span>•</span>
+                    <a href="#">Security</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function toggleUserDropdown(e) {
+            e.stopPropagation();
+            const menu = document.getElementById('userDropdownMenu');
+            menu.classList.toggle('show');
+        }
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('userDropdownMenu');
+            if (menu && menu.classList.contains('show')) {
+                menu.classList.remove('show');
+            }
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}DriveSync | Premium Car Rentals & Self-Drive Fleet{% endblock %}
+
+{% block content %}
+<!-- MODERN COMMERCIAL HERO BANNER -->
+<section class="hero-banner">
+    <div class="hero-inner">
+        <div class="hero-badge-pill">
+            <span class="pulse-dot"></span> Over 10,000+ Seamless Journeys Completed
+        </div>
+        <h1 class="hero-main-title">
+            Rent The Perfect Car For <span>Any Journey</span>
+        </h1>
+        <p class="hero-subtitle">
+            Experience premium sanitized vehicles across city centers and airport terminals. Zero hidden fees, doorstep delivery, and 24/7 roadside assistance.
+        </p>
+        <div class="hero-quick-features">
+            <div class="q-feat">✓ Comprehensive Insurance Included</div>
+            <div class="q-feat">✓ Instant Digital Confirmation</div>
+            <div class="q-feat">✓ Free Cancellation up to 24h</div>
+        </div>
+    </div>
+</section>
+
+<!-- LIVE SEARCH & VEHICLE DISCOVERY WIDGET -->
+<div class="search-card">
+    <div class="search-card-header">
+        <h3 class="search-heading">Find & Reserve Your Vehicle</h3>
+        <span class="search-tagline">Real-time availability across all hub stations</span>
+    </div>
+    <form action="{{ url_for('customer.catalog') }}" method="GET">
+        <div class="search-grid">
+            <div class="form-group">
+                <label class="form-label">Vehicle Category</label>
+                <select name="category_id" class="form-select">
+                    <option value="">All Categories (SUV, Sedan, EV...)</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}">{{ c.category_name }} (from ₹{{ c.daily_rate }}/day)</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Pickup & Return Station</label>
+                <select name="branch_id" class="form-select">
+                    <option value="">All City & Airport Hubs</option>
+                    {% for b in branches %}
+                        <option value="{{ b.id }}">{{ b.branch_name }} ({{ b.city }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Pickup Date & Time</label>
+                <input type="datetime-local" name="pickup_date" class="form-control" value="{{ default_pickup }}" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Return Date & Time</label>
+                <input type="datetime-local" name="return_date" class="form-control" value="{{ default_return }}" required>
+            </div>
+
+            <div>
+                <button type="submit" class="btn btn-primary search-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <span>Check Availability</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- VALUE PROPOSITIONS / WHY CHOOSE US -->
+<section class="features-section">
+    <div class="section-header text-center">
+        <span class="section-tag">Why DriveSync</span>
+        <h2 class="section-title">Designed for Comfort, Reliability & Speed</h2>
+        <p class="section-sub">Everything you need for an unforgettable road trip or executive commute.</p>
+    </div>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon icon-shield">🛡️</div>
+            <h3 class="feature-title">Fully Insured Fleet</h3>
+            <p class="feature-desc">Drive with peace of mind. Every vehicle includes comprehensive insurance and 24/7 roadside assistance.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon icon-sparkle">✨</div>
+            <h3 class="feature-title">Sanitized & Inspected</h3>
+            <p class="feature-desc">40-point technical inspection before every trip. Guaranteed clean interior, fresh AC, and full tank.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon icon-zap">⚡</div>
+            <h3 class="feature-title">Instant Digital Booking</h3>
+            <p class="feature-desc">No paperwork queues. Reserve online in under 60 seconds with instant booking confirmation and voucher.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon icon-price">🏷️</div>
+            <h3 class="feature-title">Transparent Pricing</h3>
+            <p class="feature-desc">No surprise charges at the counter. All taxes, insurance, and refundable security deposits shown upfront.</p>
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS STEPPER -->
+<section id="how-it-works" class="how-it-works-section">
+    <div class="section-header text-center">
+        <span class="section-tag">Simple Process</span>
+        <h2 class="section-title">How DriveSync Works</h2>
+        <p class="section-sub">Rent your favorite car in 4 simple steps.</p>
+    </div>
+
+    <div class="stepper-container">
+        <div class="step-card">
+            <div class="step-num">1</div>
+            <h3 class="step-title">Select Your Vehicle</h3>
+            <p class="step-desc">Browse our diverse fleet of economy hatchbacks, executive sedans, family MPVs, EVs, and luxury cars.</p>
+        </div>
+
+        <div class="step-card">
+            <div class="step-num">2</div>
+            <h3 class="step-title">Pick Dates & Station</h3>
+            <p class="step-desc">Choose convenient pickup and return dates from our airport terminal or city center hubs.</p>
+        </div>
+
+        <div class="step-card">
+            <div class="step-num">3</div>
+            <h3 class="step-title">Confirm & Secure</h3>
+            <p class="step-desc">Apply discount coupons, complete fast digital checkout, and receive your instant booking voucher.</p>
+        </div>
+
+        <div class="step-card">
+            <div class="step-num">4</div>
+            <h3 class="step-title">Drive Away</h3>
+            <p class="step-desc">Collect keys with a quick digital verification at the hub or opt for direct doorstep delivery.</p>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED VEHICLES SHOWCASE -->
+<section class="featured-fleet-section">
+    <div class="fleet-header-flex">
+        <div>
+            <span class="section-tag">Featured Cars</span>
+            <h2 class="section-title">Popular Vehicles Ready to Drive</h2>
+            <p class="section-sub">Modern, fuel-efficient, and certified vehicles available right now.</p>
+        </div>
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-outline-primary">
+            <span>View All Fleet</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a>
+    </div>
+
+    <div class="vehicle-grid">
+        {% for v in featured %}
+        <div class="vehicle-card">
+            <div class="vehicle-img-wrap">
+                <span class="vehicle-badge-cat">{{ v.category_name }}</span>
+                <span class="vehicle-badge-status badge badge-{{ v.status }}">{{ v.status|capitalize }}</span>
+                <img src="{{ v.image_url }}" alt="{{ v.make }} {{ v.model }}" class="vehicle-img" loading="lazy">
+            </div>
+            <div class="vehicle-body">
+                <div class="vehicle-header-row">
+                    <div>
+                        <h3 class="vehicle-title">{{ v.make }} {{ v.model }}</h3>
+                        <span class="vehicle-year">{{ v.year }} Model • {{ v.color }}</span>
+                    </div>
+                    <span class="vehicle-plate">{{ v.license_plate }}</span>
+                </div>
+
+                <div class="vehicle-location-row">
+                    <span class="loc-icon">📍</span>
+                    <span>{{ v.branch_name }} ({{ v.city }})</span>
+                </div>
+
+                <div class="vehicle-specs">
+                    <span class="spec-chip">⚙️ {{ v.transmission }}</span>
+                    <span class="spec-chip">⛽ {{ v.fuel_type }}</span>
+                    <span class="spec-chip">👥 {{ v.seating_capacity }} Seats</span>
+                    <span class="spec-chip">🔋 {{ v.fuel_level }}% Fuel</span>
+                </div>
+
+                <div class="vehicle-footer">
+                    <div class="price-box">
+                        <div class="vehicle-price">₹{{ v.daily_rate }} <span class="price-period">/ day</span></div>
+                        <span class="price-tax-hint">+ 18% GST Applicable</span>
+                    </div>
+                    <a href="{{ url_for('customer.book', vehicle_id=v.id) }}" class="btn btn-primary btn-sm book-btn">
+                        Book Now
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- PROMOTIONAL OFFERS SECTION -->
+<section id="offers" class="promo-section">
+    <div class="promo-card-grid">
+        <div class="promo-card promo-blue">
+            <div class="promo-tag">STUDENT & YOUTH SPECIAL</div>
+            <h3 class="promo-title">Save 10% on Any Booking</h3>
+            <p class="promo-desc">Plan your weekend getaway with friends. Apply coupon at checkout for instant savings.</p>
+            <div class="promo-code-box">
+                <span>Code:</span>
+                <code>SRMSTUDENT10</code>
+            </div>
+        </div>
+
+        <div class="promo-card promo-green">
+            <div class="promo-tag">ECO MOBILITY SPECIAL</div>
+            <h3 class="promo-title">15% Off All Electric Fleet</h3>
+            <p class="promo-desc">Experience instant electric torque with complimentary fast-charging station access.</p>
+            <div class="promo-code-box">
+                <span>Code:</span>
+                <code>SRMEV15</code>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- LOCATIONS & HUBS SECTION -->
+<section id="locations" class="locations-section">
+    <div class="section-header text-center">
+        <span class="section-tag">Convenient Pickup</span>
+        <h2 class="section-title">Our Station Hubs Across the City</h2>
+        <p class="section-sub">Pick up your car at the airport terminal or any of our central hubs.</p>
+    </div>
+
+    <div class="locations-grid">
+        {% for b in branches %}
+        <div class="location-card">
+            <div class="location-header">
+                <span class="location-pin">📍</span>
+                <div>
+                    <h4 class="location-name">{{ b.branch_name }}</h4>
+                    <span class="location-city">{{ b.city }}</span>
+                </div>
+            </div>
+            <p class="location-address">{{ b.address }}</p>
+            <div class="location-footer">
+                <span>⏰ {{ b.operating_hours }}</span>
+                <span>📞 {{ b.phone }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

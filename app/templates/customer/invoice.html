@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Rental Agreement & Invoice | {{ booking.booking_code }} | DriveSync{% endblock %}
+
+{% block content %}
+<div class="no-print invoice-nav-bar">
+    <a href="{{ url_for('customer.my_bookings') }}" class="back-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Back to My Bookings</span>
+    </a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <span>Print / Save Tax Invoice PDF</span>
+    </button>
+</div>
+
+<!-- INVOICE CONTAINER -->
+<div class="invoice-container">
+    
+    <!-- HEADER -->
+    <div class="invoice-header">
+        <div>
+            <div class="invoice-brand-row">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                </div>
+                <h1 class="invoice-company-title">DriveSync Mobility</h1>
+            </div>
+            <p class="invoice-company-meta">
+                DriveSync Car Rentals Private Limited<br>
+                GSTIN: 33AAACD9821F1ZX • CIN: U63040TN2024PTC123456<br>
+                24/7 Helpline: +91 800-425-3344 • billing@drivesync-rentals.com
+            </p>
+        </div>
+        <div class="invoice-meta-right">
+            <span class="badge badge-{{ booking.status }} invoice-status-badge">{{ booking.status|capitalize }}</span>
+            <div class="invoice-ref-code">{{ booking.booking_code }}</div>
+            <div class="invoice-date-issued">Date Issued: {{ booking.created_at|to_str|truncate(16, True, '') }}</div>
+        </div>
+    </div>
+
+    <!-- METADATA GRID -->
+    <div class="invoice-meta-grid">
+        <!-- Customer Box -->
+        <div class="invoice-meta-card">
+            <span class="meta-card-tag">Billed To (Customer):</span>
+            <h3 class="meta-party-name">{{ booking.customer_name }}</h3>
+            <p class="meta-party-details">
+                Driver License: <strong class="plate-code">{{ booking.driver_license_number }}</strong><br>
+                Phone: {{ booking.customer_phone }}<br>
+                Email: {{ booking.customer_email }}<br>
+                Address: {{ booking.customer_address or 'Chennai Hub Area, Tamil Nadu' }}
+            </p>
+        </div>
+
+        <!-- Vehicle & Trip Box -->
+        <div class="invoice-meta-card">
+            <span class="meta-card-tag">Vehicle & Hub Assignment:</span>
+            <h3 class="meta-party-name">{{ booking.make }} {{ booking.model }} ({{ booking.year }})</h3>
+            <p class="meta-party-details">
+                Registration Plate: <strong class="plate-code">{{ booking.license_plate }}</strong> ({{ booking.color }})<br>
+                Segment: {{ booking.category_name }} ({{ booking.fuel_type }})<br>
+                Pickup Hub: <strong>{{ booking.pickup_branch_name }}</strong><br>
+                Return Hub: <strong>{{ booking.return_branch_name }}</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- RENTAL DATES SUMMARY -->
+    <div class="invoice-dates-banner">
+        <div>
+            <span class="banner-sublabel">Scheduled Pickup:</span>
+            <div class="banner-highlight">{{ booking.pickup_date }}</div>
+        </div>
+        <div>
+            <span class="banner-sublabel">Scheduled Return:</span>
+            <div class="banner-highlight">{{ booking.return_date }}</div>
+        </div>
+        <div>
+            <span class="banner-sublabel">Rental Period:</span>
+            <div class="banner-highlight">{{ booking.rental_duration_days }} Full Days</div>
+        </div>
+    </div>
+
+    <!-- ITEMIZED CHARGES TABLE -->
+    <h3 class="invoice-section-heading">Itemized Charges Breakdown</h3>
+    <table class="invoice-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th class="text-center">Rate</th>
+                <th class="text-center">Duration</th>
+                <th class="text-right">Amount (INR)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <strong>Vehicle Base Rental Tariff</strong>
+                    <div class="table-subtext">Includes standard {{ booking.mileage_limit_per_day }} km/day allowance & roadside assistance</div>
+                </td>
+                <td class="text-center">₹{{ booking.daily_rate }}</td>
+                <td class="text-center">{{ booking.rental_duration_days }} Day(s)</td>
+                <td class="text-right font-bold">₹{{ booking.base_rental_fee }}</td>
+            </tr>
+
+            {% if booking.discount_amount and booking.discount_amount > 0 %}
+            <tr class="discount-row">
+                <td>
+                    <strong>Special Promotional Discount ({{ booking.discount_percent }}%)</strong>
+                </td>
+                <td class="text-center">-{{ booking.discount_percent }}%</td>
+                <td class="text-center">1</td>
+                <td class="text-right font-bold">-₹{{ booking.discount_amount }}</td>
+            </tr>
+            {% endif %}
+
+            <tr>
+                <td>
+                    <strong>Goods & Services Tax (GST 18%)</strong>
+                    <div class="table-subtext">CGST (9%) + SGST (9%) applicable on net rental charges</div>
+                </td>
+                <td class="text-center">18%</td>
+                <td class="text-center">-</td>
+                <td class="text-right font-bold">₹{{ booking.tax_amount }}</td>
+            </tr>
+
+            <tr class="deposit-row">
+                <td>
+                    <strong>Refundable Security Deposit</strong>
+                    <div class="table-subtext">Released automatically to original payment mode following check-in inspection</div>
+                </td>
+                <td class="text-center">-</td>
+                <td class="text-center">1</td>
+                <td class="text-right font-bold">₹{{ booking.deposit_amount }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- TOTAL DUE / PAID BOX -->
+    <div class="invoice-summary-align">
+        <div class="invoice-total-card">
+            <div class="invoice-total-row">
+                <span class="total-label">Subtotal:</span>
+                <strong class="total-val">₹{{ booking.base_rental_fee }}</strong>
+            </div>
+            <div class="invoice-total-row">
+                <span class="total-label">Taxes & Fees:</span>
+                <strong class="total-val">₹{{ booking.tax_amount }}</strong>
+            </div>
+            <div class="invoice-total-row">
+                <span class="total-label">Refundable Deposit:</span>
+                <strong class="total-val">₹{{ booking.deposit_amount }}</strong>
+            </div>
+
+            <div class="invoice-final-total-row">
+                <span class="final-total-label">Total Amount Paid:</span>
+                <span class="final-total-val">₹{{ booking.total_estimated_amount }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RETURN SETTLEMENT RECORD (IF COMPLETED) -->
+    {% if booking.return_record %}
+    <div class="return-settlement-box">
+        <h4 class="settlement-title">Check-in Settlement & Return Report</h4>
+        <div class="settlement-grid">
+            <div>Actual Return: <strong>{{ booking.return_record.actual_return_date }}</strong></div>
+            <div>Return Odometer: <strong>{{ booking.return_record.return_mileage }} km</strong></div>
+            <div>Fuel Level: <strong>{{ booking.return_record.return_fuel_level }}%</strong></div>
+            <div>Condition: <strong>{{ booking.return_record.vehicle_condition|capitalize }}</strong></div>
+            <div>Excess Mileage Penalty: <strong>₹{{ booking.return_record.excess_mileage_fee }}</strong></div>
+            <div>Fuel Shortage Charge: <strong>₹{{ booking.return_record.fuel_charge }}</strong></div>
+            <div>Late Return Penalty: <strong>₹{{ booking.return_record.late_fee }}</strong></div>
+            <div>Security Deposit Refunded: <strong class="text-success">₹{{ booking.return_record.deposit_refunded }}</strong></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- PAYMENT TRANSACTIONS AUDIT -->
+    <h4 class="invoice-section-heading">Verified Payment Transactions</h4>
+    <div class="table-card" style="margin-bottom: 2rem;">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Reference ID</th>
+                    <th>Type</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Processed At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in booking.payments %}
+                <tr>
+                    <td><strong class="plate-code">{{ p.transaction_reference }}</strong></td>
+                    <td>{{ p.payment_type|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ p.payment_method|upper }}</td>
+                    <td><strong>₹{{ p.amount }}</strong></td>
+                    <td><span class="badge badge-{{ p.status }}">{{ p.status|capitalize }}</span></td>
+                    <td class="text-muted">{{ p.paid_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- SIGNATURES & STAMPS -->
+    <div class="invoice-signatures-row">
+        <div>
+            <div class="sign-line"></div>
+            <span>Authorized Station Officer</span>
+        </div>
+        <div class="text-right">
+            <div class="sign-line"></div>
+            <span>Customer Acceptance & Digital Voucher Sign-off</span>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

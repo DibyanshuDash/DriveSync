@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vehicle.make }} {{ vehicle.model }} | DriveSync Car Rentals{% endblock %}
+
+{% block content %}
+<div class="breadcrumb-bar">
+    <a href="{{ url_for('customer.catalog') }}" class="back-link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Back to Fleet Catalog</span>
+    </a>
+</div>
+
+<div class="detail-layout">
+    <!-- LEFT: CAR DETAILS & SPECS -->
+    <div class="detail-main-col">
+        <div class="detail-card">
+            <div class="detail-title-row">
+                <div>
+                    <span class="badge badge-{{ vehicle.status }} detail-status-badge">{{ vehicle.status|capitalize }}</span>
+                    <h1 class="detail-vehicle-name">{{ vehicle.make }} {{ vehicle.model }}</h1>
+                    <p class="detail-vehicle-sub">{{ vehicle.year }} Edition • {{ vehicle.color }} • Registration: <strong class="plate-code">{{ vehicle.license_plate }}</strong></p>
+                </div>
+                <div class="detail-price-box">
+                    <div class="detail-daily-price">₹{{ vehicle.daily_rate }}</div>
+                    <span class="detail-price-sub">per 24-hr day (+18% GST)</span>
+                </div>
+            </div>
+
+            <!-- Big Image Display -->
+            <div class="detail-image-showcase">
+                <img src="{{ vehicle.image_url }}" alt="{{ vehicle.make }} {{ vehicle.model }}" class="detail-hero-img">
+            </div>
+
+            <h3 class="detail-section-title">Technical Specifications & Fleet Status</h3>
+            <div class="specs-grid-detail">
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Vehicle Category</span>
+                    <strong class="spec-detail-val">{{ vehicle.category_name }}</strong>
+                </div>
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Transmission</span>
+                    <strong class="spec-detail-val">{{ vehicle.transmission }}</strong>
+                </div>
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Fuel / Powertrain</span>
+                    <strong class="spec-detail-val">{{ vehicle.fuel_type }}</strong>
+                </div>
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Seating Capacity</span>
+                    <strong class="spec-detail-val">{{ vehicle.seating_capacity }} Adults</strong>
+                </div>
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Current Odometer</span>
+                    <strong class="spec-detail-val">{{ vehicle.current_mileage }} km</strong>
+                </div>
+                <div class="spec-detail-box">
+                    <span class="spec-detail-label">Fuel Level</span>
+                    <strong class="spec-detail-val">{{ vehicle.fuel_level }}%</strong>
+                </div>
+            </div>
+
+            <h3 class="detail-section-title">Rental Terms & Fair Use Policy</h3>
+            <ul class="rental-terms-list">
+                <li><strong>Daily Mileage Allowance:</strong> Includes <strong>{{ vehicle.mileage_limit_per_day }} km/day</strong>. Additional kilometers billed at ₹{{ vehicle.excess_mileage_fee }}/km upon return.</li>
+                <li><strong>Refundable Security Deposit:</strong> ₹{{ vehicle.deposit_amount }} held at checkout and released automatically upon vehicle check-in.</li>
+                <li><strong>Fuel Policy:</strong> Vehicle dispatched at {{ vehicle.fuel_level }}% tank level. Return at same level to avoid refuel surcharges.</li>
+                <li><strong>Insurance & Roadside Assist:</strong> Comprehensive zero-depreciation coverage and 24/7 breakdown helpline included at no extra charge.</li>
+                <li><strong>Documentation:</strong> Valid government driver's license required for digital key sign-off.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- RIGHT: QUICK RESERVATION CARD -->
+    <div class="detail-side-col">
+        <div class="booking-sticky-card">
+            <h3 class="booking-card-title">Reserve This Car</h3>
+            
+            <div class="station-info-box">
+                <div class="station-icon">📍</div>
+                <div>
+                    <span class="station-label">Current Hub Station:</span>
+                    <strong class="station-name">{{ vehicle.branch_name }}</strong>
+                    <span class="station-hours">⏰ Station Open: {{ vehicle.operating_hours }}</span>
+                </div>
+            </div>
+
+            <div class="booking-benefits-mini">
+                <div class="b-item">✓ Instant digital voucher</div>
+                <div class="b-item">✓ No waiting in lines</div>
+                <div class="b-item">✓ Free cancellation up to 24h</div>
+            </div>
+
+            <a href="{{ url_for('customer.book', vehicle_id=vehicle.id) }}" class="btn btn-primary btn-block btn-lg reserve-btn">
+                <span>Continue to Checkout</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+
+            <p class="guarantee-note">
+                🔒 Guaranteed conflict-free reservation with real-time fleet availability lock.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

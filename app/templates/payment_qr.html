@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Payment QR - {{ transaction_ref }}{% endblock %}
+{% block content %}
+<h2 class="text-center">Mock Payment QR Code</h2>
+<p class="text-center">Scan the QR code below with any payment app or take a screenshot for demo purposes.</p>
+<div class="text-center" style="margin: 2rem 0;">
+  <!-- Simple placeholder box representing a QR code -->
+  <div style="width:200px;height:200px;background:#eee;border:2px solid #333;display:flex;align-items:center;justify-content:center;font-family:monospace;color:#555;">
+    QR
+  </div>
+</div>
+<p class="text-center">Encoded URL: <a href="{{ payment_url }}" target="_blank">{{ payment_url }}</a></p>
+{% endblock %}

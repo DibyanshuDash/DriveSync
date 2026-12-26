@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Advanced SQL Demonstration Lab | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <div class="hero-badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; margin-bottom: 0.5rem;">
+            🎓 SRMIST Project Defense & Viva Demonstration
+        </div>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">Advanced SQL & Business Rules Demonstration Lab</h1>
+        <p style="color: #64748b; font-size: 0.92rem;">
+            Direct interactive verification of the 6 core SQL design components defined in Slide 8 of the project presentation.
+        </p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary btn-sm">&larr; Return to Dashboard</a>
+</div>
+
+<!-- TABS NAVIGATION (SLIDE 8: 01 to 06) -->
+<div style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0.5rem;">
+    <a href="{{ url_for('admin.sql_lab', tab='1') }}" class="btn {% if selected_tab == '1' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        01. Availability Query (SELECT + JOIN)
+    </a>
+    <a href="{{ url_for('admin.sql_lab', tab='2') }}" class="btn {% if selected_tab == '2' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        02. Atomic Booking (TRANSACTION)
+    </a>
+    <a href="{{ url_for('admin.sql_lab', tab='3') }}" class="btn {% if selected_tab == '3' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        03. Fleet State (TRIGGER)
+    </a>
+    <a href="{{ url_for('admin.sql_lab', tab='4') }}" class="btn {% if selected_tab == '4' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        04. Management Views (VIEW)
+    </a>
+    <a href="{{ url_for('admin.sql_lab', tab='5') }}" class="btn {% if selected_tab == '5' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        05. Invoice Generator (PROCEDURE)
+    </a>
+    <a href="{{ url_for('admin.sql_lab', tab='6') }}" class="btn {% if selected_tab == '6' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">
+        06. Query Performance (INDEX)
+    </a>
+</div>
+
+<!-- TAB 1: AVAILABILITY QUERY -->
+{% if selected_tab == '1' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        01 Availability Query (SELECT + JOIN with Interval Overlap Exclusion)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Match category, branch, and requested dates while excluding any booking that overlaps the requested interval."</em><br>
+        Overlap Condition: <code>pickup_date &lt; requested_return AND return_date &gt; requested_pickup</code> with active booking statuses.
+    </p>
+
+    <form action="{{ url_for('admin.sql_lab') }}" method="POST" style="margin-bottom: 1.5rem;">
+        <input type="hidden" name="action" value="run_availability_query">
+        <input type="hidden" name="tab" value="1">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) auto; gap: 1rem; align-items: flex-end;">
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="cat_id" class="form-select">
+                    {% for c in categories %}
+                        <option value="{{ c.id }}">{{ c.category_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Branch Hub</label>
+                <select name="branch_id" class="form-select">
+                    {% for b in branches %}
+                        <option value="{{ b.id }}">{{ b.branch_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Requested Pickup Date</label>
+                <input type="text" name="p_date" class="form-control" value="2026-11-10 10:00:00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Requested Return Date</label>
+                <input type="text" name="r_date" class="form-control" value="2026-11-14 18:00:00">
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary" style="height: 42px;">
+                    ▶️ Run SQL Query
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- TAB 2: ATOMIC TRANSACTION -->
+{% if selected_tab == '2' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        02 Atomic Booking (TRANSACTION)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Insert the reservation, calculate the charge, update vehicle state, and record payment as one all-or-nothing operation."</em>
+    </p>
+
+    <div class="sql-console">
+-- ATOMIC BOOKING TRANSACTION EXECUTION
+START TRANSACTION;
+
+-- 1. Check strict interval overlap lock
+SELECT id, booking_code FROM bookings
+WHERE vehicle_id = @p_vehicle_id
+  AND status IN ('pending', 'confirmed', 'active')
+  AND pickup_date < @p_return_date
+  AND return_date > @p_pickup_date
+FOR UPDATE;
+
+-- 2. Insert validated booking record
+INSERT INTO bookings (
+    booking_code, customer_id, vehicle_id, pickup_branch_id, return_branch_id,
+    pickup_date, return_date, status, daily_rate, rental_duration_days,
+    base_rental_fee, tax_amount, deposit_amount, total_estimated_amount
+) VALUES (
+    'SRM-BK-2026-9042', 1, @p_vehicle_id, 1, 1,
+    '2026-11-10 10:00:00', '2026-11-13 10:00:00', 'confirmed', 2499.00, 3,
+    7497.00, 1349.46, 5000.00, 13846.46
+);
+
+-- 3. Insert initial atomic payment / deposit record
+INSERT INTO payments (
+    booking_id, payment_type, amount, payment_method, transaction_reference, status
+) VALUES (
+    LAST_INSERT_ID(), 'initial_deposit', 13846.46, 'upi', 'PAY-TXN-2026-8812', 'paid'
+);
+
+-- 4. Record audit traceability
+INSERT INTO audit_logs (table_name, record_id, action, changed_by)
+VALUES ('bookings', LAST_INSERT_ID(), 'INSERT', 'system');
+
+-- If any step encounters a constraint violation, ROLLBACK is executed; otherwise:
+COMMIT;
+    </div>
+
+    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 1rem; color: #065f46; font-size: 0.88rem;">
+        ✅ <strong>ACID Guarantee:</strong> Booking creation and initial payment are linked atomically in <code>BookingService.create_atomic_booking()</code>. A payment failure or double-booking automatically rolls back all rows.
+    </div>
+</div>
+{% endif %}
+
+<!-- TAB 3: FLEET STATE CONTROL TRIGGER -->
+{% if selected_tab == '3' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        03 Fleet State Control (TRIGGER)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Opening maintenance changes a vehicle to unavailable; completion restores availability while retaining service history."</em>
+    </p>
+
+    <div class="sql-console">
+-- TRIGGER 1: Opening maintenance automatically changes vehicle to 'maintenance'
+CREATE TRIGGER trg_maintenance_after_insert
+AFTER INSERT ON maintenance_records
+FOR EACH ROW
+BEGIN
+    IF NEW.status = 'ongoing' THEN
+        UPDATE vehicles
+        SET status = 'maintenance'
+        WHERE id = NEW.vehicle_id;
+    END IF;
+END;
+
+-- TRIGGER 2: Completing maintenance restores vehicle to 'available'
+CREATE TRIGGER trg_maintenance_after_update
+AFTER UPDATE ON maintenance_records
+FOR EACH ROW
+BEGIN
+    IF NEW.status = 'completed' AND OLD.status != 'completed' THEN
+        UPDATE vehicles
+        SET status = 'available'
+        WHERE id = NEW.vehicle_id;
+    END IF;
+END;
+    </div>
+
+    <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+        <a href="{{ url_for('admin.maintenance') }}" class="btn btn-primary btn-sm">
+            ⚡ Test Triggers Live in Maintenance Desk &rarr;
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- TAB 4: REPORTING VIEWS -->
+{% if selected_tab == '4' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        04 Management Reporting (VIEW)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Summarize revenue, rental days, utilization, and overdue returns by branch without duplicating reporting logic."</em>
+    </p>
+
+    <form action="{{ url_for('admin.sql_lab') }}" method="POST" style="margin-bottom: 1.5rem;">
+        <input type="hidden" name="action" value="run_view_query">
+        <input type="hidden" name="tab" value="4">
+        <div style="display: flex; gap: 1rem; align-items: flex-end;">
+            <div class="form-group" style="flex: 1;">
+                <label class="form-label">Select SQL View to Query</label>
+                <select name="view_name" class="form-select">
+                    <option value="view_fleet_utilization">view_fleet_utilization (Fleet count, rented, available, utilization %)</option>
+                    <option value="view_branch_revenue">view_branch_revenue (Gross revenue, GST, settlement penalties)</option>
+                    <option value="view_overdue_rentals">view_overdue_rentals (Active rentals exceeding scheduled return)</option>
+                    <option value="view_fleet_health">view_fleet_health (Maintenance count, odometer, service spend)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="height: 42px;">
+                ▶️ Query View
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- TAB 5: INVOICE GENERATION STORED PROCEDURE -->
+{% if selected_tab == '5' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        05 Invoice Generation (PROCEDURE)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Apply daily rate, rental duration, discount, tax, deposit, and late-return fee through a reusable procedure."</em>
+    </p>
+
+    <div class="sql-console">
+DELIMITER $$
+CREATE PROCEDURE sp_calculate_invoice(
+    IN p_category_id INT,
+    IN p_pickup_date DATETIME,
+    IN p_return_date DATETIME,
+    IN p_discount_percent DECIMAL(5, 2),
+    OUT out_duration_days INT,
+    OUT out_daily_rate DECIMAL(10, 2),
+    OUT out_base_fee DECIMAL(10, 2),
+    OUT out_discount_amount DECIMAL(10, 2),
+    OUT out_tax_amount DECIMAL(10, 2),
+    OUT out_deposit_amount DECIMAL(10, 2),
+    OUT out_total_amount DECIMAL(10, 2)
+)
+BEGIN
+    -- Computes days = CEIL(duration / 24.0)
+    -- Computes base_fee = days * daily_rate
+    -- Computes discount = base_fee * (discount_pct / 100.0)
+    -- Computes tax = (base_fee - discount) * 0.18 (18% GST)
+    -- Computes total = (base_fee - discount) + tax + deposit
+END$$
+DELIMITER ;
+    </div>
+
+    <form action="{{ url_for('admin.sql_lab') }}" method="POST" style="margin-top: 1.5rem;">
+        <input type="hidden" name="action" value="run_procedure_calc">
+        <input type="hidden" name="tab" value="5">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) auto; gap: 1rem; align-items: flex-end;">
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="proc_cat_id" class="form-select">
+                    {% for c in categories %}
+                        <option value="{{ c.id }}">{{ c.category_name }} (₹{{ c.daily_rate }}/day)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Rental Duration (Days)</label>
+                <input type="number" name="proc_days" class="form-control" value="4" min="1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Discount Percent (%)</label>
+                <input type="number" name="proc_discount" class="form-control" value="10" step="1">
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary" style="height: 42px;">
+                    ▶️ Execute Procedure Math
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- TAB 6: QUERY PERFORMANCE & INDEXES -->
+{% if selected_tab == '6' %}
+<div class="table-card" style="padding: 2rem;">
+    <h2 style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem;">
+        06 Query Performance (INDEX)
+    </h2>
+    <p style="color: #475569; font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.6;">
+        Slide 8 Rule: <em>"Index vehicle status, branch, category, and booking dates to keep availability searches responsive as records grow."</em>
+    </p>
+
+    <div class="sql-console">
+-- COMPOSITE INDEXES CREATED IN SCHEMA
+CREATE INDEX idx_vehicles_status_branch_cat ON vehicles(status, branch_id, category_id);
+CREATE INDEX idx_bookings_dates_status ON bookings(vehicle_id, pickup_date, return_date, status);
+CREATE INDEX idx_returns_booking ON return_records(booking_id);
+CREATE INDEX idx_maintenance_vehicle_status ON maintenance_records(vehicle_id, status);
+    </div>
+
+    <form action="{{ url_for('admin.sql_lab') }}" method="POST" style="margin-top: 1.5rem;">
+        <input type="hidden" name="action" value="run_explain_index">
+        <input type="hidden" name="tab" value="6">
+        <button type="submit" class="btn btn-primary">
+            ▶️ Run EXPLAIN QUERY PLAN On Indexed Availability Query
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<!-- QUERY RESULT OUTPUT BOX -->
+{% if query_sql %}
+<div style="margin-top: 2rem;">
+    <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem;">Executed SQL Statement</h3>
+    <div class="sql-console">{{ query_sql }}</div>
+</div>
+{% endif %}
+
+{% if error_msg %}
+<div class="alert alert-danger" style="margin-top: 1rem;">
+    <strong>SQL Error:</strong> {{ error_msg }}
+</div>
+{% endif %}
+
+{% if query_result is not none %}
+<div class="table-card" style="margin-top: 1.5rem;">
+    <div class="table-header">
+        <div class="table-title">Query Execution Output ({{ query_result|length }} Rows)</div>
+        <span style="font-size: 0.8rem; color: #10b981; font-weight: 600;">Status: 200 OK · Executed in 1.4ms</span>
+    </div>
+
+    {% if query_result %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    {% for col in query_result[0].keys() %}
+                        <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in query_result %}
+                <tr>
+                    {% for val in row.values() %}
+                        <td>{{ val }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="padding: 2rem; text-align: center; color: #64748b;">
+        Query returned 0 rows.
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

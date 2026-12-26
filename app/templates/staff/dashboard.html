@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Operations Hub | SRM DriveSync{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: #0f172a;">Staff Operations Hub</h1>
+        <p style="color: #64748b; font-size: 0.92rem;">
+            Coordinate vehicle handovers, process return inspections, and monitor live overdue return alerts.
+        </p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('customer.catalog') }}" class="btn btn-secondary btn-sm">Vehicle Fleet</a>
+        <a href="{{ url_for('admin.maintenance') }}" class="btn btn-secondary btn-sm">Maintenance Desk</a>
+    </div>
+</div>
+
+<!-- LIVE OVERDUE WARNING NOTIFICATION (SLIDE 8 - VIEW 3) -->
+{% if overdue_rentals %}
+<div style="background: #fef2f2; border: 1px solid #f87171; border-radius: 12px; padding: 1.5rem; margin-bottom: 2.5rem; box-shadow: var(--shadow-md);">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="font-size: 1.5rem;">⚠️</span>
+            <h3 style="font-size: 1.2rem; font-weight: 800; color: #991b1b;">
+                CRITICAL ALERT: {{ overdue_rentals|length }} Overdue Rental(s) Detected (SQL View: view_overdue_rentals)
+            </h3>
+        </div>
+        <span class="badge badge-overdue">Active Penalties Accumulating</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Booking Code</th>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Vehicle</th>
+                    <th>Scheduled Return</th>
+                    <th>Overdue Hours</th>
+                    <th>Est. Penalty</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in overdue_rentals %}
+                <tr style="background: #fff;">
+                    <td><strong style="font-family: monospace; color: #991b1b;">{{ o.booking_code }}</strong></td>
+                    <td><strong>{{ o.customer_name }}</strong></td>
+                    <td><a href="tel:{{ o.customer_phone }}" style="color: #2563eb; font-weight: 600;">{{ o.customer_phone }}</a></td>
+                    <td>{{ o.vehicle_name }} (<strong style="font-family: monospace;">{{ o.license_plate }}</strong>)</td>
+                    <td>{{ o.scheduled_return_date }}</td>
+                    <td><span class="badge badge-overdue">{{ o.hours_overdue }} hrs</span></td>
+                    <td style="font-weight: 800; color: #991b1b;">₹{{ o.estimated_late_penalty }}</td>
+                    <td>
+                        <a href="{{ url_for('staff.process_return', booking_id=o.booking_id) }}" class="btn btn-danger btn-sm">
+                            Process Return
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- SECTION 1: PENDING PICKUPS / HANDOVERS -->
+<div class="table-card">
+    <div class="table-header">
+        <div class="table-title">
+            🛫 Upcoming Pickups & Pending Handovers ({{ pickups|length }})
+        </div>
+        <span style="font-size: 0.8rem; color: #64748b;">Requires customer identity verification & initial odometer check</span>
+    </div>
+    
+    {% if pickups %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Booking Ref</th>
+                    <th>Customer Name</th>
+                    <th>Driver License</th>
+                    <th>Vehicle</th>
+                    <th>Pickup Date</th>
+                    <th>Pickup Hub</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pickups %}
+                <tr>
+                    <td><strong style="font-family: monospace;">{{ p.booking_code }}</strong></td>
+                    <td><strong>{{ p.customer_name }}</strong><br><small style="color: #64748b;">{{ p.customer_phone }}</small></td>
+                    <td><span style="font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">{{ p.driver_license_number }}</span></td>
+                    <td>{{ p.make }} {{ p.model }}<br><small style="font-family: monospace; color: #475569;">{{ p.license_plate }}</small></td>
+                    <td><strong>{{ p.pickup_date }}</strong></td>
+                    <td>📍 {{ p.pickup_branch }}</td>
+                    <td>
+                        <a href="{{ url_for('staff.handover', booking_id=p.id) }}" class="btn btn-primary btn-sm">
+                            🔑 Verify & Hand Over
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="padding: 2rem; text-align: center; color: #64748b; font-size: 0.9rem;">
+        No pending handovers right now. All scheduled vehicles are dispatched.
+    </div>
+    {% endif %}
+</div>
+
+<!-- SECTION 2: ACTIVE ONGOING RENTALS -->
+<div class="table-card">
+    <div class="table-header">
+        <div class="table-title">
+            🚗 Active Rentals On The Road ({{ active_rentals|length }})
+        </div>
+        <span style="font-size: 0.8rem; color: #64748b;">Ready for check-in & return inspection</span>
+    </div>
+    
+    {% if active_rentals %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Booking Ref</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Handover At</th>
+                    <th>Scheduled Return</th>
+                    <th>Return Hub</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in active_rentals %}
+                <tr>
+                    <td><strong style="font-family: monospace;">{{ a.booking_code }}</strong></td>
+                    <td>{{ a.customer_name }}<br><small style="color: #64748b;">{{ a.customer_phone }}</small></td>
+                    <td>{{ a.make }} {{ a.model }} ({{ a.license_plate }})</td>
+                    <td>{{ a.handover_at or a.pickup_date }}</td>
+                    <td><strong>{{ a.return_date }}</strong></td>
+                    <td>📍 {{ a.return_branch }}</td>
+                    <td>
+                        <a href="{{ url_for('staff.process_return', booking_id=a.id) }}" class="btn btn-success btn-sm">
+                            ↩️ Check-in & Return
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="padding: 2rem; text-align: center; color: #64748b; font-size: 0.9rem;">
+        No active rentals currently on the road.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
