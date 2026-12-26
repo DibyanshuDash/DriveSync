@@ -1,9 +1,6 @@
 -- ============================================================================
 -- VEHICLE RENTAL SYSTEM - SQLite 3 COMPATIBLE SCHEMA
 -- Full Triggers, Foreign Keys, Indexes, and Views
--- SRM Institute of Science and Technology - School of Computing
--- Project by: Dibyanshu Dash (RA241003012446) & Ayush Das (RA2411003012378)
--- Supervisor: Dr. B. Sharmila | Department: CTECH
 -- ============================================================================
 
 PRAGMA foreign_keys = ON;

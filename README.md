@@ -1,63 +1,95 @@
-# DriveSync Mobility — Consumer Vehicle Rental Platform
-## Enterprise Fleet Management & Reservation Web Platform
+# DriveSync — Full-Stack Vehicle Rental & Fleet Management Platform
 
-- **Platform Name:** DriveSync Mobility Solutions Inc.
-- **Local Web Server:** [http://localhost:5000](http://localhost:5000) (or [http://127.0.0.1:5000](http://127.0.0.1:5000))
-- **One-Click Batch Launcher:** `start.bat`
-- **MySQL Workbench Setup Script:** `sql/mysql_workbench_setup.sql` (also at `C:\Users\Dibya\vehicle_rental_workbench_setup.sql`)
+DriveSync is a full-stack car rental and fleet operations platform built with Python, Flask, and a dual-engine relational database layer (SQLite and MySQL). It supports end-to-end vehicle discovery, conflict-free interval reservations, dynamic GST billing, mock UPI/card payment checkout, staff dispatch & return inspections, and an administrative BI dashboard.
 
----
+## Architecture & Key Features
 
-## 📌 Platform Overview
-DriveSync Mobility is a full-stack, commercial-grade car rental platform connecting **customers, real vehicle fleet, branch stations, bookings, payments, and dispatch/return inspections** through a reliable dual-engine relational database (SQLite / MySQL) and Python/Flask web architecture.
+- **Conflict-Free Reservation Engine**: Enforces interval-overlap checks (`pickup_date < requested_return AND return_date > requested_pickup`) inside atomic database transactions to prevent double bookings.
+- **Dual-Engine Database Layer**: Runs out of the box on SQLite (`rental.db`) with foreign keys, triggers, and views enabled, and supports MySQL 8.0+ / 9.0+ via `PyMySQL` (`sql/schema_mysql.sql`, `sql/mysql_workbench_setup.sql`).
+- **Dynamic Pricing & Invoicing**: Computes rental duration, category tariffs, promotional discounts, 18% GST, refundable security deposits, and post-return settlement penalties (excess mileage, fuel deficit, late return, and damage fees).
+- **Automated Fleet State Control**: Database triggers (`trg_maintenance_after_insert`, `trg_maintenance_after_update`) synchronize vehicle availability automatically when maintenance tickets are opened or closed.
+- **Role-Based Portals**:
+  - **Customer**: Fleet catalog filtering, vehicle specifications, booking wizard, mock payment gateway, digital tax invoices, and trip history.
+  - **Staff**: Operations hub with pickup queue, handover odometer/fuel logging, return inspection & penalty settlement, and overdue rental alerts.
+  - **Admin**: Executive BI dashboard (Chart.js), fleet CRUD management, maintenance ticketing, interactive SQL console, and audit logs.
+- **Reporting & Exports**: SQL reporting views (`view_fleet_utilization`, `view_branch_revenue`, `view_overdue_rentals`, `view_fleet_health`) with CSV report export endpoints.
 
-### Key Highlights:
-1. **Real Fleet Showroom:** 15 high-definition vehicle photographs representing Hatchbacks, Sedans, SUVs, MPVs, EVs, and Luxury Sedans.
-2. **Dual-Engine Database Layer:** Runs out-of-the-box with **SQLite 3** (`rental.db`) and includes full **MySQL 8.0/9.0+** schema, triggers, stored procedures, and views for **MySQL Workbench**.
-3. **Consumer Authentication Flow:** Modern sign-in with password reveal toggle, remember-me persistence, customer registration with driving license verification, and avatar profile dropdown.
-4. **ACID-Compliant Conflict-Free Bookings:** Date-overlap prevention algorithm eliminating double-booking risks.
-5. **Advanced SQL Business Rules:**
-   - **Stored Procedure (`sp_calculate_invoice`):** Computes rental duration, 18% GST tax, promo discounts (`SRMSTUDENT10`, `SRMEV15`), and security deposits.
-   - **Fleet State Triggers (`trg_maintenance_after_insert`, `trg_maintenance_after_update`):** Automatically synchronizes vehicle status between `available` and `maintenance`.
-   - **Management Reporting Views (`view_fleet_utilization`, `view_branch_revenue`, `view_overdue_rentals`, `view_fleet_health`):** Real-time operational intelligence.
+## Tech Stack
 
----
+- **Backend**: Python 3.13, Flask 3.0, Werkzeug (Scrypt/PBKDF2 password hashing), PyMySQL
+- **Database**: SQLite 3 / MySQL 8.0+
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+), Jinja2, Chart.js
+- **Testing**: Python `unittest` (unit, constraint, integration, and HTTP endpoint tests)
 
-## 🚀 Quick Start Guide
+## Project Structure
 
-### 1. Launch the Website
-Double-click `start.bat` in this folder, or execute via PowerShell:
-```powershell
-& "C:\Users\Dibya\AppData\Local\Programs\Python\Python313\python.exe" run.py
+```text
+.
+├── app/
+│   ├── __init__.py          # Flask application factory and blueprint registration
+│   ├── database.py          # Dual-engine connection and transaction manager
+│   ├── routes/              # Customer, Auth, Payment, Staff, Admin, and REST API blueprints
+│   ├── services/            # Booking, Pricing, Fleet, Auth, and Reporting business logic
+│   ├── static/              # Stylesheets, client-side scripts, and fleet imagery
+│   └── templates/           # Jinja2 views for customer, staff, admin, and checkout flows
+├── sql/
+│   ├── schema_mysql.sql     # MySQL DDL (tables, triggers, stored procedure, views, indexes)
+│   ├── schema_sqlite.sql    # SQLite DDL (tables, triggers, views, indexes)
+│   ├── seed_data.sql        # Initial branches, categories, fleet, and sample bookings
+│   └── mysql_workbench_setup.sql
+├── scripts/
+│   ├── download_real_cars.py
+│   └── generate_graphics.py
+├── tests/
+│   ├── test_rental_system.py
+│   └── test_http_endpoints.py
+├── config.py
+├── requirements.txt
+├── run.py
+└── .env.example
 ```
-Open your browser and navigate to:
-👉 **`http://localhost:5000`**
 
-### 2. MySQL Workbench Integration
-To inspect and manage all tables, views, stored procedures, and triggers in MySQL Workbench:
-1. Open **MySQL Workbench** and connect to your local MySQL instance.
-2. Go to **File** ➔ **Open SQL Script...** and select `C:\Users\Dibya\vehicle_rental_workbench_setup.sql`.
-3. Click the yellow ⚡ **Execute** button.
-4. Refresh your **Schemas** panel to see `vehicle_rental_db`.
+## Quick Start
 
-### 3. Run Automated Tests
-```powershell
-& "C:\Users\Dibya\AppData\Local\Programs\Python\Python313\python.exe" -m unittest discover -s tests -v
+### 1. Install Dependencies
+
+```bash
+pip install -r requirements.txt
 ```
 
----
+### 2. Configure Environment (Optional)
 
-## 👥 Access Accounts & Credentials
+By default, the application uses SQLite and initializes `rental.db` automatically on first launch. To use MySQL instead, copy `.env.example` to `.env` and configure your MySQL credentials:
 
-| Role | Username | Password | Purpose & Capabilities |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` | Executive BI dashboard, Chart.js visualizations, Fleet CRUD, Maintenance triggers, SQL Lab |
-| **Staff** | `staff1` | `staff123` | Pickups, Customer ID check, Handover dispatch, Return inspection & penalty calculator |
-| **Customer** | `customer` | `customer123` | Vehicle search, live quote calculator, atomic booking, digital tax invoices |
-| **Customer Demo** | `dibyanshu` | `customer123` | Customer account with reservation and invoice history |
+```env
+DB_ENGINE=mysql
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=your_mysql_password
+MYSQL_DB=vehicle_rental_db
+```
 
----
+If using MySQL, import `sql/mysql_workbench_setup.sql` in MySQL Workbench or via the MySQL CLI before starting the server.
 
-## 📄 Complete System Review Documentation
-For full architectural details, code organization, and database models, see:
-👉 **`C:\Users\Dibya\VEHICLE_RENTAL_SYSTEM_CODE_REVIEW.md`**
+### 3. Run the Application
+
+```bash
+python run.py
+```
+
+The server starts at `http://127.0.0.1:5000`.
+
+### 4. Run Automated Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Demo Accounts
+
+| Role | Username | Password |
+| :--- | :--- | :--- |
+| Admin | `admin` | `admin123` |
+| Staff | `staff1` | `staff123` |
+| Customer | `dibyanshu` | `customer123` |

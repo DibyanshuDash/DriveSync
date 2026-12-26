@@ -133,14 +133,8 @@ def maintenance():
 @role_required(['admin'])
 def sql_lab():
     """
-    Dedicated Advanced SQL Demonstration Lab for examiners/evaluators.
-    Demonstrates the 6 Advanced SQL features from Slide 8:
-    1. Availability Query (SELECT + JOIN)
-    2. Atomic Booking Transaction
-    3. Fleet State Control Trigger
-    4. Management Reporting Views
-    5. Stored Procedure / Procedure Pricing
-    6. Query Performance & Indexes (EXPLAIN)
+    Interactive SQL Console for inspecting database queries, views,
+    stored procedure pricing, and index execution plans.
     """
     selected_tab = request.args.get('tab', '1')
     query_result = None
@@ -158,7 +152,7 @@ def sql_lab():
                 p_date = request.form.get('p_date') or '2026-11-10 10:00:00'
                 r_date = request.form.get('r_date') or '2026-11-13 18:00:00'
 
-                query_sql = f"""-- Slide 8 - 01 Availability Query (SELECT + JOIN)
+                query_sql = f"""-- Availability Query (SELECT + JOIN with interval overlap exclusion)
 SELECT v.id, v.make, v.model, v.license_plate, vc.category_name, vc.daily_rate, b.branch_name, v.status
 FROM vehicles v
 JOIN vehicle_categories vc ON v.category_id = vc.id
@@ -193,7 +187,7 @@ WHERE v.status = 'available' AND v.branch_id = 1 AND v.category_id = 2;"""
                 days = int(request.form.get('proc_days', 3))
                 discount = float(request.form.get('proc_discount', 10.0))
                 
-                query_sql = f"-- Slide 8 - 05 Invoice Generation Procedure Demonstration\nCALL sp_calculate_invoice(category_id={cat_id}, days={days}, discount={discount}%);"
+                query_sql = f"-- Invoice Generation Stored Procedure\nCALL sp_calculate_invoice(category_id={cat_id}, days={days}, discount={discount}%);"
                 quote = PricingService.calculate_booking_quote(
                     category_id=cat_id,
                     pickup_dt='2026-11-01 10:00:00',
@@ -221,6 +215,6 @@ WHERE v.status = 'available' AND v.branch_id = 1 AND v.category_id = 2;"""
 @admin_bp.route('/audit-logs')
 @role_required(['admin'])
 def audit_logs():
-    """System Audit Trail for full business traceability (Slide 4)."""
+    """System audit trail for transaction and fleet state traceability."""
     logs = Database.query_all("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100")
     return render_template('admin/audit_logs.html', logs=logs)

@@ -49,7 +49,7 @@ def get_chart_data():
 
 @api_bp.route('/export-report/<report_type>', methods=['GET'])
 def export_report(report_type):
-    """Generates and serves downloadable CSV reports (Slide 6)."""
+    """Generates and serves downloadable CSV operational reports."""
     try:
         csv_data = ReportingService.export_csv_report(report_type)
         filename = f"{report_type}_report.csv"

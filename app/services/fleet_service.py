@@ -7,8 +7,8 @@ class FleetService:
     @staticmethod
     def process_handover(booking_id, start_mileage, start_fuel_level, handover_notes="", staff_user_id=None):
         """
-        Staff Handover step (Slide 9 - Staff journey: Verify identity, Hand over).
-        Records vehicle start state and activates booking (trigger updates vehicle to 'rented').
+        Staff Handover step: verify customer identity, record vehicle start state,
+        and activate booking (trigger updates vehicle status to 'rented').
         """
         with Database.connection_scope() as conn:
             cursor = conn.cursor()
@@ -56,7 +56,7 @@ class FleetService:
     @staticmethod
     def process_return(booking_id, return_mileage, return_fuel_level, vehicle_condition='good', damage_notes="", damage_fee=0.0, staff_user_id=None):
         """
-        Staff Return step (Slide 9 - Staff journey: Process return, Close booking).
+        Staff Return step: process vehicle return and close booking.
         Calculates fuel/late/excess penalties, saves return record, handles deposit refund or extra payment,
         and restores vehicle to 'available' or 'maintenance' (if damaged).
         """
@@ -150,7 +150,7 @@ class FleetService:
     @staticmethod
     def open_maintenance(vehicle_id, maintenance_type, description, estimated_cost=0.0, service_provider=None, notes=None):
         """
-        Opens a maintenance ticket (Slide 8 - 03 Fleet state control TRIGGER).
+        Opens a maintenance ticket.
         The database trigger or service automatically changes vehicle status to 'maintenance'.
         """
         with Database.connection_scope() as conn:
@@ -176,7 +176,7 @@ class FleetService:
     @staticmethod
     def complete_maintenance(maintenance_id, actual_cost=None, service_notes=None):
         """
-        Completes a maintenance ticket (Slide 8 - 03 Fleet state control TRIGGER).
+        Completes a maintenance ticket.
         The database trigger or service automatically restores vehicle status to 'available'.
         """
         with Database.connection_scope() as conn:

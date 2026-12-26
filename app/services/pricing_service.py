@@ -7,7 +7,7 @@ class PricingService:
     @staticmethod
     def calculate_booking_quote(category_id, pickup_dt, return_dt, discount_percent=0.0):
         """
-        Reusable pricing calculation matching stored procedure `sp_calculate_invoice` (Slide 8).
+        Reusable pricing calculation matching stored procedure `sp_calculate_invoice`.
         Calculates rental days, subtotal, discount, GST tax, and security deposit.
         """
         # Fetch category daily rate and deposit

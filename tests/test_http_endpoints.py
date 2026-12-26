@@ -60,7 +60,7 @@ class TestHttpEndpointsSuite(unittest.TestCase):
         self.assertIn('fleet_status', data['data'])
 
     def test_06_csv_export_fleet_utilization(self):
-        """Test operational report export to CSV (Slide 6)."""
+        """Test operational report export to CSV."""
         response = self.client.get('/api/export-report/fleet_utilization')
         self.assertEqual(response.status_code, 200)
         self.assertTrue('text/csv' in response.headers.get('Content-Type', ''))
@@ -68,7 +68,7 @@ class TestHttpEndpointsSuite(unittest.TestCase):
         self.assertIn('Branch ID,Branch Name,City', lines[0])
 
     def test_07_admin_sql_lab_access_and_queries(self):
-        """Test 1-click persona switch and access to the Advanced SQL Lab."""
+        """Test admin role switch and access to the SQL Console."""
         # 1. Switch persona to Admin
         switch_res = self.client.get('/switch-persona/admin', follow_redirects=True)
         self.assertEqual(switch_res.status_code, 200)

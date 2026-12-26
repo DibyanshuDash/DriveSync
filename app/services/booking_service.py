@@ -7,8 +7,7 @@ class BookingService:
     @staticmethod
     def check_vehicle_availability(vehicle_id, pickup_dt, return_dt, exclude_booking_id=None):
         """
-        Validates if a specific vehicle has any conflicting reservation during [pickup_dt, return_dt].
-        Implements Slide 8 rule:
+        Validates if a specific vehicle has any conflicting reservation during [pickup_dt, return_dt]:
         pickup_date < return_date AND no active reservation intersects requested interval.
         """
         if isinstance(pickup_dt, str):
@@ -49,7 +48,7 @@ class BookingService:
     @staticmethod
     def search_available_vehicles(category_id=None, branch_id=None, pickup_dt=None, return_dt=None, max_daily_rate=None, transmission=None, fuel_type=None):
         """
-        Advanced SQL availability search (Slide 8 - 01 Availability query SELECT + JOIN):
+        Availability search (SELECT + JOIN):
         Matches category, branch, and requested dates while excluding any vehicle
         that overlaps the requested interval or is in maintenance.
         """
@@ -132,7 +131,7 @@ class BookingService:
     @staticmethod
     def create_atomic_booking(customer_id, vehicle_id, pickup_branch_id, return_branch_id, pickup_dt, return_dt, payment_method='upi', discount_percent=0.0, user_id=None):
         """
-        Atomic booking transaction (Slide 8 - 02 Atomic booking TRANSACTION):
+        Atomic booking transaction:
         Insert reservation, calculate charge, update vehicle state, and record payment
         as one all-or-nothing operation.
         """

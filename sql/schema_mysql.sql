@@ -1,8 +1,5 @@
 -- ============================================================================
 -- VEHICLE RENTAL SYSTEM - ADVANCED SQL DATABASE SCHEMA (MySQL 8.0+)
--- SRM Institute of Science and Technology - School of Computing
--- Project by: Dibyanshu Dash (RA241003012446) & Ayush Das (RA2411003012378)
--- Supervisor: Dr. B. Sharmila | Department: CTECH
 -- ============================================================================
 
 DROP DATABASE IF EXISTS vehicle_rental_db;
@@ -222,7 +219,7 @@ CREATE TABLE audit_logs (
 ) ENGINE=InnoDB;
 
 -- ============================================================================
--- ADVANCED SQL COMPONENT 1: TRIGGERS FOR FLEET STATE CONTROL (Slide 8)
+-- ADVANCED SQL COMPONENT 1: TRIGGERS FOR FLEET STATE CONTROL
 -- ============================================================================
 
 DELIMITER $$
@@ -272,7 +269,7 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- ADVANCED SQL COMPONENT 2: STORED PROCEDURE FOR INVOICE GENERATION (Slide 8)
+-- ADVANCED SQL COMPONENT 2: STORED PROCEDURE FOR INVOICE GENERATION
 -- ============================================================================
 
 DELIMITER $$
@@ -330,7 +327,7 @@ END$$
 DELIMITER ;
 
 -- ============================================================================
--- ADVANCED SQL COMPONENT 3: REPORTING VIEWS (Slide 8)
+-- ADVANCED SQL COMPONENT 3: REPORTING VIEWS
 -- ============================================================================
 
 -- View 1: Fleet Utilization View by Branch

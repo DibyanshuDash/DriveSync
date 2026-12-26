@@ -1,8 +1,5 @@
 -- ============================================================================
 -- VEHICLE RENTAL SYSTEM - SEED DATA SCRIPT
--- SRM Institute of Science and Technology - School of Computing
--- Project by: Dibyanshu Dash (RA241003012446) & Ayush Das (RA2411003012378)
--- Supervisor: Dr. B. Sharmila | Department: CTECH
 -- ============================================================================
 
 -- Clean previous data if present

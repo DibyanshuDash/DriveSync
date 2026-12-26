@@ -19,9 +19,9 @@ targets = {
     'audi.png': 'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800&auto=format&fit=crop&q=80'
 }
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 dest_dirs = [
-    r'C:\Users\Dibya\vehicle_rental_system\app\static\img',
-    r'C:\Users\Dibya\.gemini\antigravity\scratch\vehicle_rental_system\app\static\img'
+    os.path.join(BASE_DIR, 'app', 'static', 'img')
 ]
 
 for d in dest_dirs:

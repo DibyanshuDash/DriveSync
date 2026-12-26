@@ -5,22 +5,22 @@ from app.database import Database
 class ReportingService:
     @staticmethod
     def get_fleet_utilization():
-        """Fetches data from `view_fleet_utilization` (Slide 8 - View 1)."""
+        """Fetches data from `view_fleet_utilization`."""
         return Database.query_all("SELECT * FROM view_fleet_utilization ORDER BY branch_name ASC")
 
     @staticmethod
     def get_branch_revenue():
-        """Fetches data from `view_branch_revenue` (Slide 8 - View 2)."""
+        """Fetches data from `view_branch_revenue`."""
         return Database.query_all("SELECT * FROM view_branch_revenue ORDER BY gross_rental_revenue DESC")
 
     @staticmethod
     def get_overdue_rentals():
-        """Fetches live overdue rentals from `view_overdue_rentals` (Slide 8 - View 3)."""
+        """Fetches live overdue rentals from `view_overdue_rentals`."""
         return Database.query_all("SELECT * FROM view_overdue_rentals ORDER BY hours_overdue DESC")
 
     @staticmethod
     def get_fleet_health():
-        """Fetches vehicle health & maintenance logs from `view_fleet_health` (Slide 8 - View 4)."""
+        """Fetches vehicle health & maintenance logs from `view_fleet_health`."""
         return Database.query_all("SELECT * FROM view_fleet_health ORDER BY total_maintenance_spend DESC, maintenance_count DESC")
 
     @staticmethod
@@ -99,7 +99,7 @@ class ReportingService:
 
     @staticmethod
     def export_csv_report(report_type):
-        """Generates downloadable CSV content for operational reports (Slide 6)."""
+        """Generates downloadable CSV content for operational reports."""
         output = io.StringIO()
         writer = csv.writer(output)
 
